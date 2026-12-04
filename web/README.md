@@ -50,10 +50,13 @@ proxy, no mesmo endereço do Keycloak e da API.
 - Cabeçalho, conteúdo principal e rodapé como regiões; link "Pular para o conteúdo" no primeiro Tab.
 - Foco visível em cada controle; avisos em uma região `status` e falhas em `alert`.
 - Fonte Atkinson Hyperlegible, servida pela própria aplicação.
-- No formulário, cada erro fica ligado ao campo por `aria-describedby`; a quantidade de erros é anunciada e o foco
+- No formulário, cada erro fica ligado ao campo por `aria-describedby`; a quantidade de erros é exibida em um aviso e o foco
   vai para o primeiro campo com problema. Ao abrir ou fechar o formulário, o foco vai para o título.
 - O `jest-axe` confere cada estado da tela. Ele não mede contraste nem substitui o teste manual com teclado e
   leitor de tela.
+- Limitação conhecida: no teste manual com o Narrador do Windows no Firefox, a confirmação de gravação da carteira
+  ("Carteira salva") e o resumo da quantidade de campos a corrigir não foram anunciados, embora exibidos na tela.
+  Nesses dois momentos o foco é movido para outro elemento.
 
 ## Testes
 

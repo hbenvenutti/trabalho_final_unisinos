@@ -1,7 +1,8 @@
 # Rebalanceamento de carteiras Buy and Hold
 
 Protótipo do TCC "Arquitetura e desenvolvimento de aplicação web para rebalanceamento de carteiras
-Buy and Hold com acessibilidade universal" (Unisinos, Análise e Desenvolvimento de Sistemas).
+Buy and Hold mediante novos aportes: uma abordagem baseada em microsserviços, segurança da informação
+e acessibilidade digital" (Unisinos, Análise e Desenvolvimento de Sistemas).
 
 O ambiente roda inteiro na máquina local, em containers.
 
@@ -39,8 +40,8 @@ o Keycloak exige ler o QR code com o aplicativo autenticador.
 
 ## Integração contínua
 
-O `azure-pipelines.yml` roda a cada push na `main`, em máquina hospedada pela Microsoft, e não faz deploy. São
-três trabalhos, e cada um chama um script que também roda na máquina local:
+O `azure-pipelines.yml` está escrito para o Azure Pipelines, mas não foi configurado no serviço: as verificações
+foram executadas na máquina local. Ele não faz deploy e define três trabalhos, cada um chamando um script:
 
 | Trabalho | Script | Reprova quando |
 | --- | --- | --- |
@@ -56,7 +57,7 @@ As exceções do Semgrep ficam marcadas com `nosemgrep` no próprio arquivo, com
 | --- | --- |
 | `web` | Interface web (React, TypeScript, Redux Toolkit) |
 | `gateway` | API Gateway (Node.js, Express) |
-| `calc` | Motor de cálculo (Python, FastAPI, NumPy) |
+| `calc` | Motor de cálculo (Python, FastAPI) |
 | `infra` | Proxy HTTPS, PostgreSQL, Keycloak (realm `tcc`) e testes de infraestrutura |
 | `scripts` | Scripts de operação do ambiente |
 | `docs` | Diagramas UML (PlantUML) |

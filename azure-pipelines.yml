@@ -1,6 +1,7 @@
 # Integração contínua do protótipo, a cada push na main. Não faz deploy.
+# Ainda não configurado no serviço; os scripts foram executados na máquina local.
 #
-# Roda em máquina descartável hospedada pela Microsoft: o ambiente completo sobe em containers,
+# Previsto para máquina descartável hospedada pela Microsoft: o ambiente completo sobe em containers,
 # na porta 443, com as senhas de exemplo do .env.exemplo. Cada etapa chama um script do
 # repositório, que também roda na máquina local.
 
