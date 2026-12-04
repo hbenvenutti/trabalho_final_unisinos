@@ -1,0 +1,66 @@
+@startuml D4-modelo-de-dados
+!include estilo.iuml
+hide circle
+hide methods
+
+entity usuario {
+  * id : uuid <<PK, sub do Keycloak>>
+  --
+  * criado_em : timestamp
+}
+
+entity carteira {
+  * id : uuid <<PK>>
+  --
+  * usuario_id : uuid <<FK>>
+  * nome : varchar(80)
+  * criada_em : timestamp
+}
+
+entity ativo {
+  * id : uuid <<PK>>
+  --
+  * carteira_id : uuid <<FK>>
+  * posicao : integer
+  * codigo : varchar(12)
+  * valor_atual_centavos : bigint
+  * peso_alvo_pontos_base : integer
+}
+
+entity simulacao {
+  * id : uuid <<PK>>
+  --
+  * carteira_id : uuid <<FK>>
+  * aporte_centavos : bigint
+  aporte_minimo_centavos : bigint
+  * versao_algoritmo : varchar(20)
+  * criada_em : timestamp
+}
+
+entity recomendacao {
+  * id : uuid <<PK>>
+  --
+  * simulacao_id : uuid <<FK>>
+  * posicao : integer
+  * codigo_ativo : varchar(12)
+  * aporte_centavos : bigint
+  * peso_alvo_pontos_base : integer
+  * peso_antes_pontos_base : integer
+  * peso_depois_pontos_base : integer
+}
+
+entity auditoria {
+  * id : uuid <<PK>>
+  --
+  usuario_id : uuid
+  * acao : varchar(40)
+  * recurso : varchar(80)
+  * registrada_em : timestamp
+}
+
+usuario ||--o{ carteira
+carteira ||--|{ ativo
+carteira ||--o{ simulacao
+simulacao ||--|{ recomendacao
+usuario |o..o{ auditoria
+@enduml

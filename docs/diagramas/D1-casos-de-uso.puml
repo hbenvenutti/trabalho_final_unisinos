@@ -1,0 +1,33 @@
+@startuml D1-casos-de-uso
+!include estilo.iuml
+skinparam linetype polyline
+left to right direction
+
+actor "Investidor" as investidor
+actor "Keycloak" as keycloak <<sistema>>
+
+rectangle "Aplicação de rebalanceamento" {
+  usecase "Autenticar com MFA" as UC01
+  usecase "Gerenciar carteira e ativos" as UC02
+  usecase "Definir pesos alvo" as UC03
+  usecase "Simular aporte" as UC04
+  usecase "Ver aviso de risco" as UC05
+  usecase "Consultar histórico\nde simulações" as UC06
+  usecase "Ver metodologia do cálculo" as UC07
+  usecase "Exportar meus dados" as UC08
+  usecase "Excluir minha conta" as UC09
+}
+
+investidor --> UC01
+investidor --> UC02
+investidor --> UC03
+investidor --> UC04
+investidor --> UC06
+investidor --> UC07
+investidor --> UC08
+investidor --> UC09
+
+UC04 ..> UC05 : <<include>>
+UC01 --> keycloak
+UC09 --> keycloak
+@enduml

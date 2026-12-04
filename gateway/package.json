@@ -1,0 +1,34 @@
+{
+  "name": "gateway",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "compilar": "tsc -p tsconfig.build.json",
+    "test": "jest",
+    "lint": "eslint --max-warnings 0 ."
+  },
+  "dependencies": {
+    "cors": "2.8.6",
+    "express": "5.3.0",
+    "helmet": "8.3.0",
+    "jose": "5.10.0",
+    "pg": "8.23.1",
+    "redis": "5.12.4",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/cors": "2.8.19",
+    "@types/express": "5.0.6",
+    "@types/jest": "30.0.0",
+    "@types/node": "24.19.4",
+    "@types/pg": "8.23.1",
+    "@types/supertest": "6.0.3",
+    "eslint": "9.39.5",
+    "jest": "30.5.2",
+    "supertest": "7.3.2",
+    "ts-jest": "29.4.15",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.74.0"
+  }
+}

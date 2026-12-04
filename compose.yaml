@@ -1,0 +1,284 @@
+name: tcc
+
+services:
+  certificado:
+    image: alpine/openssl:latest
+    entrypoint: ["sh", "/scripts/gerar-certificado.sh"]
+    volumes:
+      - ./infra/proxy/gerar-certificado.sh:/scripts/gerar-certificado.sh:ro
+      - certificados:/certificados
+    network_mode: none
+
+  proxy:
+    image: nginx:1.29-alpine
+    depends_on:
+      certificado:
+        condition: service_completed_successfully
+      keycloak:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    ports:
+      - "443:443"
+    volumes:
+      - ./infra/proxy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - certificados:/etc/nginx/certificados:ro
+    networks: [borda, tcc-net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "--no-check-certificate", "https://localhost/saude"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: tcc
+      POSTGRES_USER: tcc
+      POSTGRES_PASSWORD: ${POSTGRES_SENHA}
+      KEYCLOAK_BANCO_SENHA: ${KEYCLOAK_BANCO_SENHA}
+    volumes:
+      - ./infra/postgres/criar-banco-keycloak.sh:/docker-entrypoint-initdb.d/criar-banco-keycloak.sh:ro
+      - ./infra/postgres/seed:/opt/tcc/seed:ro
+      - dados-postgres:/var/lib/postgresql/data
+    networks: [tcc-net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tcc -d tcc"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_SENHA}
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDISCLI_AUTH\""]
+    networks: [tcc-net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start", "--import-realm"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_BANCO_SENHA}
+      KC_HOSTNAME: https://localhost
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD}
+      GATEWAY_SEGREDO_CLIENTE: ${GATEWAY_SEGREDO_CLIENTE}
+      DEMO_USUARIO: ${DEMO_USUARIO}
+      DEMO_SENHA: ${DEMO_SENHA}
+    volumes:
+      - ./infra/keycloak/realm-tcc.json:/opt/keycloak/data/import/realm-tcc.json:ro
+      - ./infra/keycloak/temas/tcc:/opt/keycloak/themes/tcc:ro
+      - ./infra/keycloak/seed:/opt/tcc/seed:ro
+    networks: [tcc-net]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  calc:
+    build:
+      context: ./calc
+      target: servico
+    image: tcc-calc
+    networks: [tcc-net]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/saude')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  testes-calc:
+    build:
+      context: ./calc
+      target: testes
+    profiles: [testes]
+    network_mode: none
+
+  web:
+    build:
+      context: ./web
+      target: servico
+    image: tcc-web
+    networks: [tcc-net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  testes-web:
+    build:
+      context: ./web
+      target: testes
+    profiles: [testes]
+    network_mode: none
+
+  # Cria as tabelas e o usuário restrito do gateway; só este passo usa o administrador do banco.
+  migracoes:
+    build:
+      context: ./gateway
+      target: servico
+    image: tcc-gateway
+    command: ["node", "dist/migrar.js"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: tcc
+      PGUSER: tcc
+      PGPASSWORD: ${POSTGRES_SENHA}
+      SENHA_DO_USUARIO_DA_APLICACAO: ${BANCO_GATEWAY_SENHA}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [tcc-net]
+
+  gateway:
+    image: tcc-gateway
+    pull_policy: never
+    environment:
+      OIDC_EMISSOR: https://localhost/realms/tcc
+      OIDC_AUDIENCIA: gateway
+      OIDC_ENDERECO_DAS_CHAVES: http://keycloak:8080/realms/tcc/protocol/openid-connect/certs
+      KEYCLOAK_ENDERECO_INTERNO: http://keycloak:8080
+      KEYCLOAK_REALM: tcc
+      GATEWAY_SEGREDO_CLIENTE: ${GATEWAY_SEGREDO_CLIENTE}
+      PGHOST: postgres
+      PGDATABASE: tcc
+      PGUSER: gateway
+      PGPASSWORD: ${BANCO_GATEWAY_SENHA}
+      REDIS_ENDERECO: redis://redis:6379
+      REDIS_SENHA: ${REDIS_SENHA}
+      LIMITE_DE_REQUISICOES_POR_MINUTO: "100"
+      CALCULO_ENDERECO: http://calc:8000
+      ORIGEM_PERMITIDA: https://localhost
+    depends_on:
+      migracoes:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      calc:
+        condition: service_healthy
+    networks: [tcc-net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/saude"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  testes-gateway:
+    build:
+      context: ./gateway
+      target: testes
+    profiles: [testes]
+    environment:
+      PGHOST: postgres-testes
+      PGDATABASE: testes
+      PGUSER: testes
+      PGPASSWORD: testes
+      REDIS_ENDERECO: redis://redis-testes:6379
+    depends_on:
+      postgres-testes:
+        condition: service_healthy
+      redis-testes:
+        condition: service_healthy
+    networks: [rede-testes]
+
+  # Banco descartável: os testes de integração apagam os dados dele.
+  postgres-testes:
+    image: postgres:17-alpine
+    profiles: [testes]
+    environment:
+      POSTGRES_DB: testes
+      POSTGRES_USER: testes
+      POSTGRES_PASSWORD: testes
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks: [rede-testes]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U testes -d testes"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis-testes:
+    image: redis:8-alpine
+    profiles: [testes]
+    networks: [rede-testes]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Keycloak descartável, importado do mesmo realm do ambiente: os testes do tema não tocam nos usuários.
+  keycloak-tema:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    profiles: [testes]
+    environment:
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: administrador-de-testes
+      KC_BOOTSTRAP_ADMIN_PASSWORD: testes
+      GATEWAY_SEGREDO_CLIENTE: testes
+    volumes:
+      - ./infra/keycloak/realm-tcc.json:/opt/keycloak/data/import/realm-tcc.json:ro
+      - ./infra/keycloak/temas/tcc:/opt/keycloak/themes/tcc:ro
+    networks: [rede-testes]
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 20s
+
+  testes-tema:
+    build: ./infra/testes-tema
+    profiles: [testes]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: administrador-de-testes
+      KC_BOOTSTRAP_ADMIN_PASSWORD: testes
+    depends_on:
+      keycloak-tema:
+        condition: service_healthy
+    network_mode: "service:keycloak-tema"
+
+  testes-infra:
+    build: ./infra/testes
+    profiles: [testes]
+    env_file: .env
+    environment:
+      # O teste consulta os containers do próprio projeto, mesmo quando ele sobe com outro nome.
+      COMPOSE_PROJECT_NAME: ${COMPOSE_PROJECT_NAME}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks: [tcc-net, borda]
+
+volumes:
+  certificados:
+  dados-postgres:
+
+networks:
+  borda:
+  tcc-net:
+    internal: true
+  rede-testes:
+    internal: true

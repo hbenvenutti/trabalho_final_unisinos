@@ -1,0 +1,37 @@
+@startuml D7-sequencia-simulacao
+!include estilo.iuml
+skinparam maxMessageSize 130
+autonumber
+
+actor "Investidor" as investidor
+participant "Interface web" as web
+participant "Proxy HTTPS" as proxy
+participant "API Gateway" as gateway
+database "Redis" as redis
+database "PostgreSQL" as postgres
+participant "Motor de cálculo" as calc
+
+investidor -> web : informa o valor do aporte
+web -> proxy : POST /api/carteiras/{id}/simulacoes (Bearer)
+proxy -> gateway : encaminha
+gateway -> gateway : valida o JWT
+gateway -> redis : consulta se a conta foi excluída
+alt conta excluída
+  gateway --> web : 401
+end
+gateway -> redis : incrementa contador do usuário
+alt limite excedido
+  gateway --> web : 429
+end
+gateway -> gateway : valida a entrada
+gateway -> postgres : busca carteira e ativos
+alt carteira de outro usuário
+  gateway --> web : 403
+end
+gateway -> calc : POST /rebalanceamentos
+calc --> gateway : aportes, pesos e desvios
+gateway -> postgres : grava simulação e recomendações
+gateway -> postgres : grava auditoria
+gateway --> web : 201 com o resultado
+web -> investidor : exibe tabela e anuncia (aria-live)
+@enduml

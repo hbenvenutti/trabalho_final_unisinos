@@ -1,0 +1,26 @@
+@startuml D6-sequencia-login-mfa
+!include estilo.iuml
+autonumber
+
+actor "Investidor" as investidor
+participant "Interface web" as web
+participant "Keycloak" as keycloak
+participant "API Gateway" as gateway
+
+investidor -> web : acessa a aplicação
+web -> keycloak : redireciona para autorização (PKCE)
+keycloak -> investidor : solicita usuário e senha
+investidor -> keycloak : informa credenciais
+keycloak -> investidor : solicita código TOTP
+investidor -> keycloak : informa código
+keycloak -> web : código de autorização
+web -> keycloak : troca código + verificador PKCE
+keycloak --> web : access token (15 min) e refresh token
+web -> gateway : requisição com Bearer
+gateway -> gateway : valida assinatura (JWKS), expiração e emissor
+gateway --> web : resposta
+... access token expirado ...
+web -> keycloak : refresh token
+keycloak -> keycloak : revoga o refresh token anterior
+keycloak --> web : novos tokens
+@enduml

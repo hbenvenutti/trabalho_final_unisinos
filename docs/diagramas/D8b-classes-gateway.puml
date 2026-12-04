@@ -1,0 +1,51 @@
+@startuml D8b-classes-gateway
+!include estilo.iuml
+hide empty members
+skinparam linetype polyline
+skinparam nodesep 40
+skinparam ranksep 60
+
+package "API Gateway: casos de uso e portas" as pacoteGateway {
+  class GerenciarCarteiras {
+    +listar(usuario)
+    +consultar(usuario, carteiraId)
+    +criar(usuario, dados)
+    +alterar(usuario, carteiraId, dados)
+    +excluir(usuario, carteiraId)
+  }
+  class ConsultarCarteira {
+    +executar(usuario, carteiraId)
+  }
+  class SimularAporte {
+    +executar(usuario, carteiraId, aporteEmCentavos)
+  }
+  class ConsultarHistoricoDeSimulacoes {
+    +executar(usuario, carteiraId)
+  }
+  class ExportarDadosDoTitular {
+    +executar(usuario)
+  }
+  class ExcluirContaDoTitular {
+    +executar(usuario)
+  }
+  interface RepositorioDeCarteiras
+  interface RepositorioDeSimulacoes
+  interface MotorDeCalculo
+  interface DadosDoTitular
+  interface ProvedorDeContas
+  interface ContasExcluidas
+
+  GerenciarCarteiras --> ConsultarCarteira
+  GerenciarCarteiras --> RepositorioDeCarteiras
+  ConsultarCarteira --> RepositorioDeCarteiras
+  SimularAporte --> ConsultarCarteira
+  SimularAporte --> MotorDeCalculo
+  SimularAporte --> RepositorioDeSimulacoes
+  ConsultarHistoricoDeSimulacoes --> ConsultarCarteira
+  ConsultarHistoricoDeSimulacoes --> RepositorioDeSimulacoes
+  ExportarDadosDoTitular --> DadosDoTitular
+  ExcluirContaDoTitular --> DadosDoTitular
+  ExcluirContaDoTitular --> ProvedorDeContas
+  ExcluirContaDoTitular --> ContasExcluidas
+}
+@enduml

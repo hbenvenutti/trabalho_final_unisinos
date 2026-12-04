@@ -1,0 +1,41 @@
+# Integração contínua do protótipo, a cada push na main. Não faz deploy.
+#
+# Roda em máquina descartável hospedada pela Microsoft: o ambiente completo sobe em containers,
+# na porta 443, com as senhas de exemplo do .env.exemplo. Cada etapa chama um script do
+# repositório, que também roda na máquina local.
+
+trigger:
+  branches:
+    include: [main]
+
+pr: none
+
+pool:
+  vmImage: ubuntu-24.04
+
+jobs:
+  - job: lint
+    displayName: Lint
+    timeoutInMinutes: 20
+    steps:
+      - script: bash scripts/ci/lint.sh
+        displayName: ESLint e Ruff
+
+  - job: seguranca
+    displayName: Segurança
+    timeoutInMinutes: 20
+    steps:
+      - script: bash scripts/ci/seguranca.sh
+        displayName: SAST e auditoria de dependências
+
+  # As verificações de acessibilidade (axe) fazem parte das suítes do web e do tema de login.
+  - job: testes
+    displayName: Testes e acessibilidade
+    timeoutInMinutes: 40
+    steps:
+      - script: bash scripts/test.sh
+        displayName: Ambiente completo e suítes de teste
+
+      - script: docker compose logs --no-color --tail 200
+        displayName: Logs dos containers
+        condition: failed()

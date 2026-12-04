@@ -1,0 +1,7 @@
+skinparam dpi 300
+skinparam shadowing false
+skinparam monochrome true
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam roundCorner 4
+skinparam linetype ortho

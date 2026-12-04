@@ -1,0 +1,6 @@
+line-length = 120
+target-version = "py312"
+
+[lint]
+# pycodestyle, pyflakes, ordem dos imports e armadilhas comuns.
+select = ["E", "F", "I", "B"]

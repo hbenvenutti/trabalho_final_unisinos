@@ -1,0 +1,25 @@
+@startuml D5-atividade-algoritmo
+!include estilo.iuml
+
+start
+:Receber posições, pesos alvo e aporte;
+if (Pesos somam 100%,\nvalores ≥ 0 e aporte > 0?) then (não)
+  :Retornar erro de validação;
+  stop
+else (sim)
+endif
+:Calcular o novo total\n(valor atual + aporte);
+:Calcular quanto falta a cada ativo\npara o peso alvo no novo total;
+:Maior atraso primeiro (Bartroff, 2023):\ncada ativo recebe o que a sua falta\nexcede um limite comum;
+:Truncar as parcelas em centavos;
+:Entregar os centavos restantes\nàs maiores frações;
+if (Um aporte por ativo e\nsoma = aporte informado?) then (não)
+  :Retornar erro interno;
+  stop
+else (sim)
+endif
+:Calcular o aporte mínimo\n(apenas informativo);
+:Calcular pesos e desvios\nantes e depois do aporte;
+:Retornar recomendação;
+stop
+@enduml

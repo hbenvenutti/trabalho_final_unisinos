@@ -1,0 +1,39 @@
+/* As mesmas cores da interface web (web/src/estilos.css). */
+:root {
+  --tinta: #14212b;
+  --papel: #ffffff;
+  --petroleo: #0b4f4c;
+  --petroleo-escuro: #073634;
+  --foco: #b45309;
+
+  --keycloak-card-top-color: var(--foco);
+  --pf-v5-global--primary-color--100: var(--petroleo);
+  --pf-v5-global--primary-color--200: var(--petroleo-escuro);
+  --pf-v5-global--active-color--100: var(--petroleo);
+  --pf-v5-global--link--Color: var(--petroleo);
+  --pf-v5-global--link--Color--hover: var(--petroleo-escuro);
+}
+
+/* Fundo liso no lugar da imagem, para o contraste do título ser mensurável. */
+html,
+body#keycloak-bg,
+.pf-v5-c-login {
+  background: var(--petroleo);
+}
+
+#kc-header-wrapper {
+  color: var(--papel);
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.pf-v5-c-login__main {
+  color: var(--tinta);
+  background: var(--papel);
+}
+
+/* O tema padrão apaga ou quase esconde o contorno; aqui ele aparece em cada parada do Tab. */
+.pf-v5-c-login__main :is(a, button, input, select):focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}

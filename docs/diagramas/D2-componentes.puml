@@ -1,0 +1,29 @@
+@startuml D2-componentes
+!include estilo.iuml
+skinparam linetype splines
+skinparam nodesep 60
+skinparam ranksep 70
+
+node "Navegador" {
+  [Interface web\nReact + TypeScript + Redux] as web
+}
+
+[Proxy HTTPS\nTLS 1.3] as proxy
+
+package "Rede interna" {
+  [Keycloak\nOIDC + MFA] as keycloak
+  [API Gateway\nNode.js + Express] as gateway
+  [Motor de cálculo\nPython + FastAPI] as calc
+  database "PostgreSQL" as postgres
+  database "Redis" as redis
+}
+
+web -down-> proxy : HTTPS
+proxy -down-> keycloak : /realms/tcc
+proxy -down-> gateway : /api (JWT)
+gateway -left-> keycloak : JWKS e API\nde administração
+gateway -down-> calc : POST /rebalanceamentos
+gateway -down-> postgres : usuários, carteiras,\nsimulações e auditoria
+gateway -down-> redis : limite de requisições\ne contas excluídas
+keycloak -down-> postgres : banco próprio
+@enduml

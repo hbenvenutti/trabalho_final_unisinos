@@ -1,0 +1,45 @@
+@startuml D8a-classes-motor-de-calculo
+!include estilo.iuml
+hide empty members
+package "Motor de cálculo" {
+  class ValorEmCentavos {
+    +somar(outro) : ValorEmCentavos
+    +proporcao(total) : Decimal
+  }
+  class PesoAlvo {
+    +em_pontos_base() : int
+  }
+  class Posicao {
+    +codigo : str
+    +valor_atual : ValorEmCentavos
+    +peso_alvo : PesoAlvo
+  }
+  class Carteira {
+    +valor_total() : ValorEmCentavos
+    +pesos_atuais() : tuple
+    +desvios() : tuple
+    +aporte_minimo_para_equilibrar() : ValorEmCentavos
+    +receber(aportes) : Carteira
+  }
+  interface RegraDeDistribuicao {
+    +distribuir(carteira, aporte) : tuple
+  }
+  class RegraDoMaiorAtrasoPrimeiro {
+    +distribuir(carteira, aporte) : tuple
+  }
+  class DistribuidorDeAporte {
+    +distribuir(carteira, aporte) : ResultadoDoRebalanceamento
+  }
+  class ResultadoDoRebalanceamento
+  class Recomendacao
+
+  Carteira "1" *-- "1..*" Posicao
+  Posicao *-- ValorEmCentavos
+  Posicao *-- PesoAlvo
+  RegraDeDistribuicao <|.. RegraDoMaiorAtrasoPrimeiro
+  ResultadoDoRebalanceamento "1" *-- "1..*" Recomendacao
+  DistribuidorDeAporte --> RegraDeDistribuicao
+  DistribuidorDeAporte ..> Carteira
+  DistribuidorDeAporte ..> ResultadoDoRebalanceamento
+}
+@enduml
